@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <title>Registro Consegne</title>
+  <style>
+    /* CSS come prima */
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Registro Consegne</h1>
+    <div class="year-nav">
+      <button onclick="cambiaAnno(-1)">⬅ Anno precedente</button>
+      <span id="annoCorrente" style="font-size: 20px;"></span>
+      <button onclick="cambiaAnno(1)">Anno successivo ➡</button>
+    </div>
+    <div class="selectors">
+      <label for="mese">Mese:</label>
+      <select id="mese" onchange="aggiornaTabella()">
+        <!-- opzioni mese -->
+      </select>
+    </div>
+    <table id="giorni">
+      <thead>
+        <tr>
+          <th>Giorno</th>
+          <th>Pacchi Consegnati</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <div class="resoconto" id="resocontoMese"></div>
+  </div>
+
+  <script>
+    let anno = new Date().getFullYear();
+    let meseCorrente = new Date().getMonth();
+    const meseSelect = document.getElementById("mese");
+    const annoLabel = document.getElementById("annoCorrente");
+    meseSelect.value = meseCorrente;
+
+    function giorniNelMese(mese, anno) {
+      return new Date(anno, mese + 1, 0).getDate();
+    }
+
+    function chiaveStorage(anno, mese, giorno) {
+      return `consegne_${anno}_${mese}_${giorno}`;
+    }
+
+    function salvaDati(anno, mese, giorno, valore) {
+      localStorage.setItem(chiaveStorage(anno, mese, giorno), valore);
+    }
+
+    function caricaDati(anno, mese, giorno) {
+      return localStorage.getItem(chiaveStorage(anno, mese, giorno)) || "";
+    }
+
+    function aggiornaTabella() {
+      meseCorrente = parseInt(meseSelect.value);
+      const tbody = document.querySelector("#giorni tbody");
+      tbody.innerHTML = "";
+      const giorni = giorniNelMese(meseCorrente, anno);
+      let totalePacchi = 0;
+      let giorniLavorati = 0;
+
+      for (let i = 1; i <= giorni; i++) {
+        const valore = caricaDati(anno, meseCorrente, i);
+        const pacchi = parseInt(valore) || 0;
+        if (pacchi > 0) giorniLavorati++;
+        totalePacchi += pacchi;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${i}</td>
+          <td>
+            <input type="number" min="0" value="${valore}" onchange="salvaDati(${anno}, ${meseCorrente}, ${i}, this.value)">
+          </td>
+        `;
+        tbody.appendChild(row);
+      }
+
+      const saldo = giorniLavorati * 50;
+      document.getElementById("resocontoMese").innerHTML = `
+        <p><strong>Totale pacchi:</strong> ${totalePacchi}</p>
+        <p><strong>Giorni lavorati:</strong> ${giorniLavorati}</p>
+        <p><strong>Saldo mese:</strong> €${saldo}</p>
+      `;
+      annoLabel.textContent = `Anno: ${anno}`;
+    }
+
+    function cambiaAnno(delta) {
+      anno += delta;
+      aggiornaTabella();
+    }
+
+    aggiornaTabella();
+  </script>
+</body>
+</html>
